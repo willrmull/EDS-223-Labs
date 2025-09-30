@@ -1,2 +1,2 @@
 # EDS-223-Labs
-Labs for EDS-223
+** Weekly labs for EDS-223

@@ -1,0 +1,28 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+
+#kntr and R markdown default cache directories
+*_cache/
+/cache/
+
+# Temporary files created by R markdown
+*.utf8.md
+*knit.md
+
+# R Environment Variables
+.Renviron
+
+#p pkdown site 
+docs/
+
+# translation temp files
+po/*
+
+# Connect R stuido to folder
+rconnect/
+
+week1/data/
+
+.DS_Store
