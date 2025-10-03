@@ -86,8 +86,8 @@ In `tmap`, the spatial object to plot needs to be defined within the function `t
 
 Let's start by plotting the countries of the world.
 ```{r}
-
-
+tm_shape(world_vector) + # defines the spatial object to plot
+  tm_polygons() # defines how to plot the object
 ```
 
 ### Shapes hierarchy
@@ -102,7 +102,10 @@ Now let's plot the following two spatial objects:
 In the next section we'll unpack the difference between `tm_polygons()` and `tm_dots()`, but for now let's just pay attention to the syntax of how we plot multiple spatial objects. Each spatial object needs to be specified using `tm_shape()` followed by a function for how to plot it. 
 
 ```{r}
-
+tm_shape(world_vector) + # defines the FIRST spatial object to plot
+  tm_polygons() + # defines how to plot the FIRST object
+tm_shape(world_cities) + # defines the SECOND objet to plot
+  tm_dots() # defines how to plot the SECOND object
 ```
 
 So far, we've only tried plotting *vector* data (more on what this means next week!), but one of the major advantages of `tmap` is that it allows us to plot *vector* and *raster* on the same map.
@@ -110,7 +113,13 @@ So far, we've only tried plotting *vector* data (more on what this means next we
 Let's try on example of this by adding information on global elevations to our previous map.
 
 ```{r}
-
+tm_shape(world_elevation) + # plot global elevations
+  tm_raster() + # tm_raster for raster data
+tm_shape(world_vector) +
+  tm_borders() +
+tm_shape(world_cities) +
+  tm_dots() +
+  tm_text("name")
 ```
 
 Similar to `ggplot2` the order of the "layers" matters! The order in which datasets are plotted defines how they are layered (think of this is as adding layers of paint). Spatial objects have extra features which additionally change this behavior: spatial extent and projection. When creating maps with `tmap`, whichever dataset is used in the first `tm_shape()` call sets the spatial extent and projection (more details next week!) for the entire map.
@@ -143,7 +152,10 @@ We have two options:
 For example, let's restrict our previous map to just Europe using a set of min/max values.
 
 ```{r}
-
+tm_shape(world_elevation, bbox = c(-15, 35, 45, 65)) + # add bounding box to restrict extent
+  tm_raster() + 
+tm_shape(world_vector) +
+  tm_borders() 
 ```
 
 We can also restrict the extent of the map using the extent of a dataset. For example, we can restrict the map using the extent of the `world_cities` data.
@@ -159,7 +171,12 @@ We can also restrict the extent of the map using the extent of a dataset. For ex
 You can also restrict the map extent using an OpenStreetMap tool called Nominatim to automatically generate minimum and maximum coordinates in the x and y directions based on the provided query.
 
 ```{r}
+library(viridisLite)
 
+tm_shape(world_vector) +
+  tm_polygons(fill = "life_expectancy",
+              fill.scale = tm_scale(values = viridis(8)),
+              fill.legend = tm_legend(title = "Life Expectaancy (years)"))
 
 
 ```
@@ -326,14 +343,20 @@ Another approach is to provide the output of a palette function. When using a pa
 #install.packages("viridisLite")
 library(viridisLite)
 
-
+tm_shape(world_vector) +
+  tm_polygons(fill = "life_expectancy",
+              fill.scale = tm_scale(values = viridis(8)),
+              fill.legend = tm_legend(title = "Life Expectaancy (years)"))
 
 ```
 
 Finally, the last approach is to use the name of one of the built-in color palettes.
 
 ```{r}
-
+tm_shape(world_vector)+
+tm_polygons(fill = "life_expectancy", 
+            fill.scale = tm_scale(values = "brewer.ly_gn"),
+            fill.legend = tm_legend(title = "Life Expectancy (years)"))
 ```
 
 ### Size
@@ -341,7 +364,12 @@ Finally, the last approach is to use the name of one of the built-in color palet
 Sizes can be used for points, lines (line widths), or text to represent quantitative (numerical) variables. By default, `tmap` represents points, lines, or text objects as the same size. The size of objects can be changed by using the `size` argument.
 
 ```{r}
-
+tm_shape(world_vector)+
+  tm_polygons(fill = "lightblue") +
+tm_shape(world_cities) +
+  tm_symbols(
+    size = 2000,
+    size.legend = tm_legend(orientation="landscape"))
 
 ```
 
@@ -403,6 +431,10 @@ Both `tm_grid()` and `tm_graticules()` can be placed above or below other map la
 A scale bar is a graphic indicator of the relation between a distance on a map and the corresponding distance in the real world. A north arrow, or a map compass or compass rose, indicates the orientation of the map. North arrows can be added to every map, but are not necessary on maps of large areas (e.g. global maps) where the orientation is obvious.
 
 ```{r}
+tm_shape(world_vector) +
+  tm_fill() +
+  tm_scalebar() +
+  tm_compass(position = c("left", "top"))
 
 
 ```
@@ -412,6 +444,17 @@ A scale bar is a graphic indicator of the relation between a distance on a map a
 Similar to the `theme()` function in `ggplot2`, the `tm_layout()` function in `tmap` controls many of the map elements of the map layout.
 
 ```{r}
+tm_shape(world_vector) +
+  tm_polygons(fill = "wb_income_region",
+          #fill.scale = tm_scale(values = viridisLite::plasma(5)),
+          fill.legend  = tm_legend(title = "Regional Income")) +
+  tm_title(text = "Global income",
+            frame = TRUE)+ 
+  tm_layout(text.fontfamily = "Montserrat",
+            style= "beaver",
+            bg.color = "grey95")
+
+
 
 ```
 
@@ -422,13 +465,17 @@ Similar to the `theme()` function in `ggplot2`, the `tm_layout()` function in `t
 One of the most powerful aspects of `tmap` is the ease of creating interactive maps. `tmap` has two modes `"plot"` which creates static maps and `"view"` which creates interactive maps that can be easily embedded in quarto docs. It's as easy as using the `tmap_mode()`!
 
 ```{r}
+tmap_mode("view")
 
+tm_shape(world_vector) +
+  tm_polygons(fill = "gdp_per_cap",
+          fill.legend = tm_legend(title = "GDP per capita")) 
 ```
 
 To return to regular plotting mode, simply reset `tmap_mode`.
 
 ```{r}
-
+tmap_mode("plot")
 ```
 
 ## 8. Saving maps
@@ -436,7 +483,12 @@ To return to regular plotting mode, simply reset `tmap_mode`.
 Maps can be stored as objects for for adding additional layers and saving programmatically. Maps can be saved directly in `tmap` using the `tm_save()` function. 
 
 ```{r}
+map1 <- tm_shape(world_vector) +
+  tm_polygons(fill = "life_expectancy", 
+              fill.scale = tm_scale(values =  viridis(8)),
+              fill.legend = tm_legend(title  = "Life Expectancy (years)"))
 
+tmap_save(map1, here("tmap-example.png"))
 
 ```
 
